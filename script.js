@@ -58,7 +58,7 @@ readMoreButtons.forEach(function(btn) {
 
 });
 // Имитация базы данных статей
-const initialArticles = [
+let initialArticles = JSON.parse(localStorage.getItem('myBlogPosts')) || [
     {
         id: 1,
         title: "Законы Ньютона",
@@ -143,4 +143,66 @@ searchInput.addEventListener('input', function(event) {
 
     // Показываем найденные статьи
     renderArticles(filteredArticles);
+});
+// 1. Находим форму и её элементы
+const addForm = document.getElementById('addArticleForm');
+const postTitleInput = document.getElementById('postTitle');
+const postTextInput = document.getElementById('postText');
+const postTagsInput = document.getElementById('postTags');
+
+// 2. Слушаем событие отправки формы
+addForm.addEventListener('submit', function(event) {
+
+    // Отменяем перезагрузку страницы
+    event.preventDefault();
+
+    // 3. Собираем данные из полей ввода
+    const titleValue = postTitleInput.value.trim();
+    const textValue = postTextInput.value.trim();
+
+    // Если теги не введены, ставим тег по умолчанию
+    const tagsValue = postTagsInput.value.trim() || "#физика";
+// Проверяем длину заголовка
+if (titleValue.length < 5) {
+    alert('Ошибка: Заголовок должен содержать минимум 5 символов!');
+    return;
+}
+
+// Проверяем длину описания
+if (textValue.length < 20) {
+    alert('Ошибка: Описание слишком короткое. Минимум 20 символов!');
+    return;
+}
+    // Формируем сегодняшнюю дату
+    const today = new Date();
+
+    const formattedDate = today.toLocaleDateString('ru-RU', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+    });
+
+    const isoDate = today.toISOString().split('T')[0];
+
+    // 4. Создаем новый объект статьи
+    const newArticle = {
+        id: initialArticles.length + 1,
+        title: titleValue,
+        date: formattedDate,
+        isoDate: isoDate,
+        text: textValue,
+        tags: tagsValue
+    };
+
+    // 5. Добавляем задачу в начало массива
+    initialArticles.unshift(newArticle);
+
+    // Сохраняем статьи в памяти браузера
+localStorage.setItem('myBlogPosts', JSON.stringify(initialArticles));
+
+    // 6. Обновляем список статей
+    renderArticles(initialArticles);
+
+    // 7. Очищаем поля формы
+    addForm.reset();
 });
