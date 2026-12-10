@@ -85,6 +85,28 @@ let initialArticles = JSON.parse(localStorage.getItem('myBlogPosts')) || [
     }
 ];
 const postsContainer = document.getElementById('postsContainer');
+// Глобальный массив статей, полученных с сервера
+let allArticles = [];
+
+// Функция загрузки статей из SQLite
+async function loadArticlesFromServer() {
+    try {
+        const response = await fetch('/api/posts');
+
+        allArticles = await response.json();
+
+        renderArticles(allArticles);
+
+    } catch (error) {
+        console.error('Не удалось загрузить статьи с сервера:', error);
+
+        postsContainer.innerHTML =
+            '<p>Ошибка соединения с сервером. Попробуйте позже.</p>';
+    }
+}
+
+// Загружаем статьи при открытии сайта
+loadArticlesFromServer();
 function renderArticles(articlesArray) {
     // Очищаем контейнер
     postsContainer.innerHTML = '';
@@ -108,17 +130,89 @@ function renderArticles(articlesArray) {
                 <p>${article.text}</p>
 
                 <footer>
-                    <p>Теги: ${article.tags}</p>
-                </footer>
+    <p>Теги: ${article.tags}</p>
+
+    <button class="like-button" data-id="${article.id}">
+        ❤️ ${article.likes || 0}
+    </button>
+
+    <button class="delete-button" data-id="${article.id}">
+        🗑️ Удалить
+    </button>
+</footer>
             </article>
         `;
 
         postsContainer.insertAdjacentHTML('beforeend', articleHtml);
     });
 }
+// Обрабатываем нажатия на кнопки лайков
+postsContainer.addEventListener('click', async function(event) {
 
-// Выводим статьи на страницу
-renderArticles(initialArticles);
+    // Проверяем, нажали ли на кнопку лайка
+    if (!event.target.classList.contains('like-button')) {
+        return;
+    }
+
+    // Получаем ID статьи
+    const postId = event.target.dataset.id;
+
+    try {
+        // Отправляем запрос серверу
+        const response = await fetch(`/api/posts/${postId}/like`, {
+            method: 'PATCH'
+        });
+
+        if (!response.ok) {
+            throw new Error('Не удалось поставить лайк');
+        }
+
+        // Обновляем статьи с сервера
+        await loadArticlesFromServer();
+
+    } catch (error) {
+        console.error('Ошибка лайка:', error);
+        alert('Не удалось поставить лайк');
+    }
+});
+// Обрабатываем нажатия на кнопки удаления
+postsContainer.addEventListener('click', async function(event) {
+
+    // Проверяем, нажали ли на кнопку удаления
+    if (!event.target.classList.contains('delete-button')) {
+        return;
+    }
+
+    // Получаем ID статьи
+    const postId = event.target.dataset.id;
+
+    // Подтверждаем удаление
+    const confirmed = confirm('Ты действительно хочешь удалить эту статью?');
+
+    if (!confirmed) {
+        return;
+    }
+
+    try {
+        // Отправляем запрос на сервер
+        const response = await fetch(`/api/posts/${postId}`, {
+            method: 'DELETE'
+        });
+
+        if (!response.ok) {
+            throw new Error('Не удалось удалить статью');
+        }
+
+        // Обновляем список статей
+        await loadArticlesFromServer();
+
+        alert('Статья успешно удалена!');
+
+    } catch (error) {
+        console.error('Ошибка удаления:', error);
+        alert('Не удалось удалить статью');
+    }
+});
 // Находим поле поиска
 const searchInput = document.getElementById('searchInput');
 
@@ -129,7 +223,7 @@ searchInput.addEventListener('input', function(event) {
     const searchText = event.target.value.toLowerCase().trim();
 
     // Фильтруем статьи
-    const filteredArticles = initialArticles.filter(article => {
+    const filteredArticles = allArticles.filter(article => {
 
         const inTitle = article.title.toLowerCase().includes(searchText);
 
@@ -150,30 +244,30 @@ const postTitleInput = document.getElementById('postTitle');
 const postTextInput = document.getElementById('postText');
 const postTagsInput = document.getElementById('postTags');
 
-// 2. Слушаем событие отправки формы
-addForm.addEventListener('submit', function(event) {
+// Обрабатываем отправку формы
+addForm.addEventListener('submit', async function(event) {
 
     // Отменяем перезагрузку страницы
     event.preventDefault();
 
-    // 3. Собираем данные из полей ввода
+    // Получаем данные из полей
     const titleValue = postTitleInput.value.trim();
     const textValue = postTextInput.value.trim();
+    const tagsValue = postTagsInput.value.trim() || '#физика';
 
-    // Если теги не введены, ставим тег по умолчанию
-    const tagsValue = postTagsInput.value.trim() || "#физика";
-// Проверяем длину заголовка
-if (titleValue.length < 5) {
-    alert('Ошибка: Заголовок должен содержать минимум 5 символов!');
-    return;
-}
+    // Проверяем заголовок
+    if (titleValue.length < 5) {
+        alert('Заголовок должен содержать минимум 5 символов!');
+        return;
+    }
 
-// Проверяем длину описания
-if (textValue.length < 20) {
-    alert('Ошибка: Описание слишком короткое. Минимум 20 символов!');
-    return;
-}
-    // Формируем сегодняшнюю дату
+    // Проверяем текст
+    if (textValue.length < 20) {
+        alert('Описание слишком короткое. Минимум 20 символов!');
+        return;
+    }
+
+    // Формируем дату
     const today = new Date();
 
     const formattedDate = today.toLocaleDateString('ru-RU', {
@@ -184,25 +278,41 @@ if (textValue.length < 20) {
 
     const isoDate = today.toISOString().split('T')[0];
 
-    // 4. Создаем новый объект статьи
-    const newArticle = {
-        id: initialArticles.length + 1,
-        title: titleValue,
-        date: formattedDate,
-        isoDate: isoDate,
-        text: textValue,
-        tags: tagsValue
-    };
+    // Отправляем статью на сервер
+    try {
+        const response = await fetch('/api/posts', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                title: titleValue,
+                date: formattedDate,
+                isoDate: isoDate,
+                text: textValue,
+                tags: tagsValue
+            })
+        });
 
-    // 5. Добавляем задачу в начало массива
-    initialArticles.unshift(newArticle);
+        const result = await response.json();
 
-    // Сохраняем статьи в памяти браузера
-localStorage.setItem('myBlogPosts', JSON.stringify(initialArticles));
+        if (!response.ok) {
+            throw new Error(result.message || 'Не удалось добавить статью');
+        }
 
-    // 6. Обновляем список статей
-    renderArticles(initialArticles);
+        // Добавляем полученную статью в начало списка
+        allArticles.unshift(result);
 
-    // 7. Очищаем поля формы
-    addForm.reset();
+        // Обновляем страницу
+        renderArticles(allArticles);
+
+        // Очищаем форму
+        addForm.reset();
+
+        alert('Статья успешно добавлена!');
+
+    } catch (error) {
+        console.error('Ошибка:', error);
+        alert('Не удалось добавить статью. Проверь соединение с сервером.');
+    }
 });
