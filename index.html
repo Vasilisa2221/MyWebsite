@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой сайт</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Шапка сайта -->
+    <header>
+        <h1>ЕГЭ по физике</h1>
+
+        <!-- Навигационное меню -->
+        <nav>
+            <ul>
+                <li><a href="#">Главная</a></li>
+                <li><a href="#">Задания</a></li>
+                <li><a href="#">Решения</a></li>
+                <li><a href="#">Теория</a></li>
+                <li>
+            <button class="theme-btn" id="themeBtn">
+                🌙 Темная тема
+            </button>
+        </li>
+            </ul>
+        </nav>
+    </header>
+
+    <!-- Основное содержимое -->
+    <main>
+        <!-- Боковая панель -->
+        <aside>
+            <h3>Полезная информация</h3>
+
+            <p>
+                Готовься к ЕГЭ по физике,
+                изучай теорию и решай задачи.
+            </p>
+        </aside>
+        <section id="articles">
+            <h2>Публикации</h2>
+
+ <!-- Поле живого поиска -->
+ <div class="search-container">
+ <input type="text" id="searchInput"
+placeholder="Введите название статьи для поиска...">
+ </div>
+ <!-- В этот пустой контейнер JavaScript будет
+вставлять наши статьи -->
+ <div id="postsContainer"></div>
+
+        </section>
+    </main>
+    <!-- Подвал сайта -->
+    <footer>
+        <p>© 2026 ЕГЭ по физике. Все права защищены.</p>
+        <a href="#">О проекте</a>
+    </footer>
+    <script src="script.js"></script>
+</body>
+</html>
